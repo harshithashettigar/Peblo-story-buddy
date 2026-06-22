@@ -1,98 +1,234 @@
 # Peblo AI Story Buddy
 
-A kid-friendly, single-screen Flutter app for the Peblo assessment challenge. Pip the robot reads a short story aloud, then a data-driven quiz appears when narration finishes.
+A kid-friendly Flutter application built for the Peblo Flutter Developer Intern Challenge.
 
-Built for **mid-range Android devices (~3 GB RAM)** — lightweight dependencies, `RepaintBoundary` around animations, and Riverpod `select` to minimize rebuilds.
+The app narrates a short story using Text-to-Speech (TTS) and automatically reveals a data-driven quiz when narration finishes.
+
+---
+
+## Framework Choice
+
+I chose Flutter because it enables rapid cross-platform development, smooth animations, and efficient UI rendering while maintaining good performance on mid-range Android devices.
+
+State management is implemented using Riverpod for predictable and scalable state handling.
+
+---
 
 ## Features
 
-- Vibrant, gamified UI with an AI Buddy character
-- **Native TTS** via `flutter_tts` (device engine, no network required)
-- Loading, speaking, error, and retry states
-- **Data-driven quiz** rendered from JSON (supports 3–5+ options without code changes)
-- Wrong answer: card shake + haptic feedback
-- Correct answer: confetti, buddy celebration, success state
+### AI Story Buddy
+- Kid-friendly UI
+- Friendly robot buddy character
+- Story display card
+- Read Me a Story button
 
-## Project structure
+### Text-to-Speech Narration
+- Narrates the story using Flutter TTS
+- Handles loading and speaking states
+- Supports retry on failure
+- User-friendly error handling
 
+### Data-Driven Quiz
+The quiz is rendered from JSON data rather than hardcoded widgets.
+
+Example:
+
+```json
+{
+  "question": "What colour was Pip the Robot's lost gear?",
+  "options": ["Red", "Green", "Blue", "Yellow"],
+  "answer": "Blue"
+}
 ```
+
+The renderer dynamically creates quiz options based on the JSON data, allowing future questions to contain any number of options without code changes.
+
+---
+
+## State Management
+
+Riverpod is used to manage:
+
+- Narration state
+- Loading state
+- Error state
+- Quiz visibility state
+- Selected answer state
+- Success celebration state
+
+This minimizes unnecessary widget rebuilds and keeps UI logic separated from business logic.
+
+---
+
+## Audio → Quiz Transition
+
+The quiz is revealed automatically when narration finishes.
+
+Flow:
+
+1. User taps "Read Me a Story"
+2. TTS begins narration
+3. Narration completion callback is triggered
+4. Quiz visibility state changes
+5. Animated transition reveals the quiz
+
+This creates a seamless experience for children.
+
+---
+
+## Wrong Answer Feedback
+
+When a wrong answer is selected:
+
+- Shake animation is triggered
+- Visual feedback is shown
+- Child can immediately try again
+
+No progress is lost.
+
+---
+
+## Success State
+
+When the correct answer is selected:
+
+- Success message is displayed
+- Buddy enters a happy state
+- Celebration animation/confetti is shown
+
+---
+
+## Audio Loading & Failure Handling
+
+Handled scenarios:
+
+- TTS initialization delay
+- Playback interruption
+- Narration failure
+- Unexpected errors
+
+The app always returns to a recoverable state and allows retrying.
+
+---
+
+## Caching Approach
+
+Current implementation uses the device-native TTS engine and therefore does not require remote audio caching.
+
+If a cloud TTS provider such as ElevenLabs were used:
+
+- Generated audio files would be cached locally
+- Cached files would be reused on subsequent plays
+- Old cache entries would be cleaned periodically
+
+This would reduce bandwidth consumption and improve performance.
+
+---
+
+## Performance Profiling
+
+Focus areas:
+
+- Animation smoothness
+- Widget rebuild count
+- Frame rendering performance
+
+Optimizations applied:
+
+- Riverpod `select()` used to limit rebuilds
+- `const` widgets used wherever possible
+- Lightweight animations
+- Minimal asset usage
+
+Result:
+
+- Smooth performance on mid-range Android devices (~3GB RAM)
+- Stable frame rendering during animations
+
+---
+
+## Lightweight Device Optimization
+
+Optimizations for modest hardware:
+
+- Native TTS usage
+- Minimal dependencies
+- Reduced widget rebuilds
+- Efficient state management
+- Lightweight UI assets
+- Small memory footprint
+
+---
+
+## AI Usage & Judgment
+
+AI tools were used to:
+
+- Review Flutter architecture
+- Improve Riverpod state management
+- Suggest error-handling approaches
+
+One AI suggestion that was rejected:
+
+Creating a complex backend simulation layer for quiz loading.
+
+Reason:
+
+The assessment required a local JSON-driven quiz, and adding unnecessary networking abstractions would increase complexity without providing user value.
+
+Challenge encountered:
+
+Triggering quiz visibility exactly when narration completed.
+
+Solution:
+
+Used TTS completion callbacks combined with Riverpod state updates to reliably reveal the quiz.
+
+---
+
+## Project Structure
+
+```text
 lib/
-  data/story_content.dart      # Story text + quiz JSON payload
-  models/quiz_question.dart    # JSON → model
-  providers/story_buddy_provider.dart  # Riverpod state (TTS + quiz)
-  screens/story_buddy_screen.dart
-  theme/peblo_theme.dart
-  widgets/                     # Buddy, story card, quiz, buttons
+├── data/
+├── models/
+├── providers/
+├── screens/
+├── theme/
+└── widgets/
 ```
 
-## Getting started
+---
 
-### Prerequisites
-
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.16+
-- Android Studio or VS Code with Flutter extension
-- Android emulator or physical device (API 21+)
-
-### Run
+## Running the Project
 
 ```bash
-cd peblo-story-buddy
 flutter pub get
 flutter run
 ```
 
-### Test
+---
+
+## Build Release APK
 
 ```bash
-flutter test
+flutter build apk --release
 ```
 
-## State management
+APK Output:
 
-Uses **Riverpod** (`StateNotifierProvider`) for:
-
-| State | Values |
-|-------|--------|
-| Narration | `idle` → `preparing` → `speaking` → `completed` / `error` |
-| Quiz | `hidden` → `visible` → `success` |
-| Buddy mood | `neutral`, `reading`, `encouraging`, `happy` |
-
-Quiz appears automatically when TTS `setCompletionHandler` fires.
-
-## Swapping quiz content
-
-Replace the JSON in `lib/data/story_content.dart` or call `loadQuiz(json)` on the notifier — the UI adapts to any option count:
-
-```dart
-ref.read(storyBuddyProvider.notifier).loadQuiz({
-  'question': 'New question?',
-  'options': ['A', 'B', 'C', 'D', 'E'],
-  'answer': 'C',
-});
+```text
+build/app/outputs/flutter-apk/app-release.apk
 ```
-
-## Performance notes
-
-- `RepaintBoundary` on avatar, story card, and quiz animations
-- `ref.watch(provider.select(...))` limits widget rebuilds
-- Single `AnimationController` for shake; confetti only on success
-- No heavy font packages or network images
-
-## Optional enhancements
-
-- **ElevenLabs TTS**: add `http` + API key, fetch audio in `preparing` state, play with `audioplayers`
-- **Pipelined ALU** — N/A here; for Peblo: Lottie buddy asset, sound effects, star rewards
-
-## Brand colours (wireframe guide)
-
-| Token | Hex |
-|-------|-----|
-| Coral | `#FF6B35` |
-| Purple | `#7B2CBF` |
-| Sky Blue | `#4CC9F0` |
-| Cream | `#FFF8F0` |
-| Mint | `#06D6A0` |
 
 ---
 
-*Peblo assessment submission — Flutter implementation*
+## Demo Video
+
+Add your Google Drive video link here.
+
+---
+
+## GitHub Repository
+
+https://github.com/harshithashettigar/Peblo-story-buddy
